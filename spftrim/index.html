@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep every client domain under the SPF 10-lookup limit, automatically · SPFTrim</title>
+<meta name="description" content="SPFTrim will keep the SPF records of all your client domains on Cloudflare under the 10 DNS lookup limit and update them when email providers change their IPs. $12/month for up to 10 domains. Waitlist open.">
+<meta property="og:title" content="Keep every client domain under the SPF 10-lookup limit, automatically · SPFTrim">
+<meta property="og:description" content="SPFTrim will keep the SPF records of all your client domains on Cloudflare under the 10 DNS lookup limit and update them when email providers change their IPs. $12/month for up to 10 domains. Waitlist open.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://truone01.github.io/spftrim/">
+<link rel="canonical" href="https://truone01.github.io/spftrim/"><meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233b5bdb'/><circle cx='12' cy='16' r='4.5' stroke='white' stroke-width='3' fill='none'/><path d='M16.5 16H25m-3 0v4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<style>
+/* ---------- Design tokens ---------- */
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#f1f3f6; --fg:#14171c; --fg-2:#454b55; --muted:#6b7280;
+  --line:#e3e6eb; --line-strong:#cfd4dc;
+  --accent:#3b5bdb; --accent-hover:#3249b8; --accent-ink:#ffffff; --accent-soft:#edf1ff;
+  --ok:#1f7a3a; --ok-soft:#e8f5ec; --warn:#a15c00; --warn-soft:#fff4e0; --bad:#b42318; --bad-soft:#fdecea;
+  --focus:#3b5bdb;
+  --r-sm:8px; --r:12px; --r-lg:16px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1115; --surface:#171a21; --surface-2:#1e222b; --fg:#e8eaee; --fg-2:#c3c8d1; --muted:#9aa1ad;
+  --line:#2a2f3a; --line-strong:#3a404d;
+  --accent:#7c93ff; --accent-hover:#9aacff; --accent-ink:#0f1115; --accent-soft:#1d2440;
+  --ok:#5cc27a; --ok-soft:#14261b; --warn:#f0a83a; --warn-soft:#2b210f; --bad:#f2786d; --bad-soft:#2d1614;
+  --focus:#9aacff; --shadow:none;
+}}
+/* ---------- Base ---------- */
+*{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px} a:hover{color:var(--accent-hover)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.wrap{max-width:880px;margin:0 auto;padding:0 var(--s5)}
+.skip{position:absolute;left:-9999px}.skip:focus{left:var(--s4);top:var(--s4);background:var(--surface);padding:var(--s2) var(--s3);z-index:10}
+/* ---------- Type scale ---------- */
+h1{font-size:clamp(30px,5.2vw,46px);line-height:1.12;letter-spacing:-.025em;margin:var(--s5) 0 var(--s4);font-weight:750}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.015em;margin:var(--s8) 0 var(--s4);font-weight:700}
+h3{font-size:17px;line-height:1.35;margin:0 0 var(--s2);font-weight:650}
+p{margin:0 0 var(--s4)} .lede{font-size:19px;color:var(--fg-2);max-width:680px}
+.small{font-size:14px;color:var(--muted)} .meta{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:1px 6px;border-radius:6px}
+/* ---------- Header / footer ---------- */
+header.site{display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;gap:var(--s2);align-items:center;font-weight:750;color:var(--fg);text-decoration:none;letter-spacing:-.01em}
+.logo svg{width:24px;height:24px}
+header nav a{color:var(--fg-2);text-decoration:none;margin-left:var(--s4);font-size:15px;padding:var(--s2) 0;white-space:nowrap}
+header nav a:hover{color:var(--fg)}
+@media (max-width:400px){header nav a{margin-left:var(--s3);font-size:14px}.logo{font-size:15px}}
+@media (max-width:359px){.nav-how{display:none}}
+footer{margin:var(--s8) 0 var(--s6);padding-top:var(--s5);border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+footer nav{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4)}
+footer nav a{color:var(--fg-2)}
+p code,li code{overflow-wrap:anywhere}
+table.cmp{border-collapse:collapse;font-size:14px;min-width:560px}table.cmp th,table.cmp td{border:1px solid var(--line);padding:var(--s2);text-align:left;vertical-align:top}
+/* ---------- Components ---------- */
+pre{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);overflow-x:auto;font-size:13px;line-height:1.5;max-width:100%}
+pre code{background:none;padding:0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:99px;padding:4px 12px;border:1px solid var(--line);background:var(--surface);color:var(--fg-2)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s5);box-shadow:var(--shadow)}
+.grid{display:grid;gap:var(--s4);grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:720px){.grid,.grid-3{grid-template-columns:1fr}}
+.grid .card p{margin:0;color:var(--fg-2);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);border-radius:var(--r-sm);border:1px solid transparent;
+  background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:650;cursor:pointer;text-decoration:none;transition:background .15s,transform .05s}
+.btn:hover{background:var(--accent-hover);color:var(--accent-ink)} .btn:active{transform:translateY(1px)}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.btn-secondary{background:var(--surface);color:var(--fg);border-color:var(--line-strong)} .btn-secondary:hover{background:var(--surface-2);color:var(--fg)}
+.btn-block{width:100%}
+label{display:block;font-weight:600;font-size:15px;margin:0 0 var(--s2)}
+input[type=email],input[type=text]{width:100%;min-height:48px;padding:0 var(--s4);border:1px solid var(--line-strong);border-radius:var(--r-sm);font:inherit;background:var(--surface);color:var(--fg)}
+input[type=email]:hover,input[type=text]:hover{border-color:var(--muted)}
+input[aria-invalid=true]{border-color:var(--bad)}
+.field{margin-bottom:var(--s4)}
+.hint{font-size:14px;color:var(--muted);margin-top:var(--s2)}
+.alert{display:flex;gap:var(--s3);align-items:flex-start;border-radius:var(--r-sm);padding:var(--s3) var(--s4);font-size:15px;margin:var(--s3) 0}
+.alert-error{background:var(--bad-soft);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
+.alert-ok{background:var(--ok-soft);color:var(--ok)}
+.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+/* Steps list */
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:var(--s3)}
+.steps li{counter-increment:s;display:flex;gap:var(--s3);align-items:flex-start;color:var(--fg-2)}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+/* Pricing */
+.price{font-size:32px;font-weight:750;letter-spacing:-.02em;color:var(--fg);margin:var(--s1) 0 var(--s2)}
+.price small{font-size:15px;font-weight:500;color:var(--muted)}
+.card.featured{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="site">
+  <a class="logo" href="https://truone01.github.io/spftrim/" aria-label="SPFTrim home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor" style="color:var(--accent)"/><circle cx="12" cy="16" r="4.5" stroke="#fff" stroke-width="3" fill="none"/><path d="M16.5 16H25m-3 0v4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    SPFTrim
+  </a>
+</header>
+<main id="main">
+<section style="max-width:760px;margin-top:var(--s6)">
+  <p class="meta"><span class="badge"><span class="dot" aria-hidden="true"></span>Not available yet · waitlist open</span></p>
+  <h1 style="margin-top:var(--s3)">Keep every client domain under the SPF 10-lookup limit</h1>
+  <p class="lede">Each tool a client adds (Google Workspace, Microsoft 365, HubSpot, Zendesk, Mailchimp...) adds an <code>include:</code> to their SPF record. Past <strong>10 DNS lookups</strong>, receivers return <code>permerror</code>, SPF fails, and mail starts landing in spam. Flattening by hand fixes it until a provider changes its IP ranges. SPFTrim will flatten the SPF records of <strong>all your client domains on Cloudflare</strong>, re-check them every hour, and update them when anything changes.</p>
+  <p style="display:flex;gap:var(--s3);flex-wrap:wrap"><a class="btn" href="#waitlist">Join the waitlist</a><a class="btn btn-secondary" href="https://truone01.github.io/spftrim/spf-lookup-checker/">Free SPF lookup checker</a></p>
+</section>
+
+<section aria-labelledby="how">
+  <h2 id="how">How it will work</h2>
+  <ol class="steps">
+    <li><span><strong>Connect Cloudflare.</strong> Create a Cloudflare API token limited to <em>Zone &gt; DNS &gt; Edit</em> for the zones you choose. Nothing else.</span></li>
+    <li><span><strong>Review the change.</strong> SPFTrim shows the current record, its lookup count and the flattened replacement as a diff. Nothing changes until you approve. Your original record is kept, so you can roll back with one click.</span></li>
+    <li><span><strong>Stay fixed.</strong> Every hour SPFTrim re-resolves each provider's includes. When an IP range changes, it updates the records and emails you what changed. If anything fails, it alerts you instead of guessing.</span></li>
+  </ol>
+  <p class="small" style="margin-top:var(--s4)">Cloudflare DNS only in the first version.</p>
+</section>
+
+<section aria-labelledby="why">
+  <h2 id="why">Why not a free flattener?</h2>
+  <p>One-off flattening tools give you a static list of IPs that goes stale the day a provider changes its ranges, and then SPF fails for whatever comes from the new IPs. Open-source flatteners work if you run and watch a cron job for every client. Hosted services handle it but charge per domain, often $10 to $37 a month each. SPFTrim is for agencies and IT providers with many small client domains: hosted, with nothing to run, at a flat price.</p>
+</section>
+
+<section id="pricing" aria-labelledby="pricing-h">
+  <h2 id="pricing-h">Pricing</h2>
+  <div class="grid">
+    <div class="card featured"><h3>Agency</h3><div class="price">$12 <small>/ month</small></div><p>Up to 10 domains. Hourly checks, automatic updates, change emails, rollback.</p></div>
+    <div class="card"><h3>Agency Plus</h3><div class="price">$39 <small>/ month</small></div><p>Up to 50 domains. Everything in Agency.</p></div>
+  </div>
+</section>
+
+<section id="waitlist" class="card" aria-labelledby="waitlist-h" style="margin-top:var(--s7);border-color:var(--accent)">
+  <h2 id="waitlist-h" style="margin:0 0 var(--s2)">Join the waitlist</h2>
+  <p style="color:var(--fg-2)">SPFTrim isn't available yet, and you can't buy it today. Join the waitlist and we'll email you when it is. Joining is free and commits you to nothing.</p>
+    <form method="post" action="https://spftrim.2-29-18-178.sslip.io/pages-waitlist">
+    <input type="hidden" id="source" name="source" value="ghpages">
+      <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="field" style="display:flex;gap:var(--s3);flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1 1 160px"><label for="first_name">First name</label>
+        <input id="first_name" type="text" name="first_name" required maxlength="60" autocomplete="given-name" value=""  aria-describedby="waitlist-errors"></div>
+      <div style="flex:2 1 240px"><label for="email">Email</label>
+        <input id="email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@company.com" value=""  aria-describedby="waitlist-errors"></div>
+      <button type="submit" class="btn">Join the waitlist</button>
+    </div>
+    <div id="waitlist-errors" role="alert">
+            <div class="alert alert-error" id="err-invalid" hidden>Please enter your first name and a valid email address.</div>
+      <div class="alert alert-error" id="err-limited" hidden>Too many attempts. Please try again later.</div>
+      <script>(function(){var q=new URLSearchParams(location.search);if(q.get('invalid'))document.getElementById('err-invalid').hidden=false;if(q.get('limited'))document.getElementById('err-limited').hidden=false;})();</script>
+                      </div>
+    <p class="hint" style="margin:0">We'll email you to confirm your address. After that we use your first name and email only to tell you when SPFTrim is available, and only about SPFTrim. We never share them, and every email has a link to remove yourself. <a href="https://truone01.github.io/spftrim/privacy/">Privacy</a></p>
+  </form>
+</section>
+
+<section aria-labelledby="faq" style="max-width:760px">
+  <h2 id="faq">Questions</h2>
+  <h3>Is this a Cloudflare product?</h3>
+  <p>No. SPFTrim is independent and not affiliated with Cloudflare. It uses Cloudflare's public DNS API with a token you create and can revoke at any time.</p>
+  <h3>What if a provider uses macros or <code>exists:</code>?</h3>
+  <p>Those can't be flattened safely. SPFTrim keeps them as they are and counts them toward the limit.</p>
+  <h3>Does it handle DKIM and DMARC?</h3>
+  <p>No. SPFTrim does one job: keep SPF valid. DKIM signing stays with your email providers.</p>
+  <h3>Questions?</h3>
+  <p>Open an issue on <a href="https://github.com/truone01/spf-lookup-check/issues">GitHub</a>.</p>
+</section>
+</main>
+<footer>
+  <nav aria-label="Footer"><a href="https://truone01.github.io/spftrim/spf-lookup-checker/">Free SPF lookup checker</a><a href="https://truone01.github.io/spf-lookup-check/includes/">SPF cost of common includes</a><a href="https://github.com/truone01/spf-lookup-check">CLI on GitHub</a><a href="https://truone01.github.io/spftrim/privacy/">Privacy</a><a href="https://github.com/truone01/spf-lookup-check/issues">Contact (GitHub)</a></nav>
+  <p style="margin-top:var(--s3)">SPFTrim is an independent project, not affiliated with, endorsed or sponsored by Cloudflare. Product names are used only to describe compatibility.</p>
+</footer>
+</div>
+<script>
+(function () {
+  // Remember the first referral tag for this tab (sessionStorage, no cookies) and count the view
+  // with one cookie-free request to our server (logs: page, tag, referring page, IP).
+  try {
+    var q = new URLSearchParams(location.search);
+    var ref = q.get('ref') || q.get('utm_source') || '';
+    if (ref && !sessionStorage.getItem('spftrim_ref')) sessionStorage.setItem('spftrim_ref', ref.replace(/[^a-zA-Z0-9_.:-]/g, '').slice(0, 100));
+    var source = sessionStorage.getItem('spftrim_ref') || '';
+    var field = document.getElementById('source');
+    if (field && source) field.value = source;
+    new Image().src = "https:\/\/spftrim.2-29-18-178.sslip.io\/px.gif" + '?p=' + encodeURIComponent(location.pathname) + '&ref=' + encodeURIComponent(ref) + '&r=' + encodeURIComponent(document.referrer);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
